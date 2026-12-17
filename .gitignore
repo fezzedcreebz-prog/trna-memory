@@ -1,0 +1,10 @@
+node_modules/
+.DS_Store
+*.log
+*.tmp
+data/
+shadow/
+.env
+trna-memory-model.md
+trna-memory-project-plan.md
+

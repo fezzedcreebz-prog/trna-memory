@@ -1,0 +1,18 @@
+{
+  "name": "trna-memory",
+  "version": "0.1.0",
+  "description": "Frontend-agnostic hot-index / cold-unpack verbatim memory scheduling companion for OB-style summary memory systems (zero external runtime dependencies).",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "main": "./src/index.mjs",
+  "scripts": {
+    "test:t1": "node tests/test-t1-cold-unpack.mjs",
+    "test:t2": "node tests/test-t2-hot-index.mjs",
+    "test:t3": "node tests/test-t3-core-pipeline.mjs",
+    "test:t4": "node tests/test-t4-golden-replay.mjs",
+    "ci": "node scripts/ci-check.mjs"
+  },
+  "license": "MIT"
+}
