@@ -443,13 +443,23 @@ export function loadHotIndex(filePath) {
 }
 
 // Canonicalize before ordering, acquiring or validating a writer token.
+// Walk up to the nearest existing ancestor so aliases (8.3 short paths,
+// junctions, or symlinks) resolve identically before and after mkdirSync.
 export function lockIdentity(file) {
   let resolved = path.resolve(file);
-  try { resolved = fs.realpathSync.native(resolved); }
-  catch {
-    // Newly created files may still have a parent reached through a junction.
-    try { resolved = path.join(fs.realpathSync.native(path.dirname(resolved)), path.basename(resolved)); }
-    catch { /* Parent may not exist yet. */ }
+  const missing = [];
+  let cursor = resolved;
+  while (true) {
+    try {
+      const real = fs.realpathSync.native(cursor);
+      resolved = missing.length ? path.join(real, ...missing.reverse()) : real;
+      break;
+    } catch {
+      const parent = path.dirname(cursor);
+      if (parent === cursor) break;
+      missing.push(path.basename(cursor));
+      cursor = parent;
+    }
   }
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
 }

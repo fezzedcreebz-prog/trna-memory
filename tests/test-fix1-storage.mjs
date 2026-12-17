@@ -197,3 +197,32 @@ test('B-11 bad pointers, aliased paths and invalid cursors do not start writes',
     assert.deepEqual(fs.readdirSync(file('.')), ['cold']);
   }
 });
+
+test('B-12 lockIdentity stays canonical through aliased ancestor before nested parent exists', t => {
+  const { entry, manifest, file } = fixture(t);
+  const realRoot = file('real-root');
+  const aliasRoot = file('alias-root');
+  fs.mkdirSync(realRoot, { recursive: true });
+  fs.symlinkSync(realRoot, aliasRoot, process.platform === 'win32' ? 'junction' : 'dir');
+
+  const nested = path.join(aliasRoot, 'uncreated-parent', 'sub');
+  const l2Path = path.join(nested, 'l2.json');
+  const hotIndexPath = path.join(nested, 'hot.json');
+  const watermarkPath = path.join(nested, 'wm.json');
+
+  const before = hot.lockIdentity(l2Path);
+  const realExpected = hot.lockIdentity(path.join(realRoot, 'uncreated-parent', 'sub', 'l2.json'));
+  assert.equal(before, realExpected);
+
+  const res = api.commitIndexedCapsules({
+    allowCreate: true,
+    manifest,
+    l2Path,
+    hotIndexPath,
+    watermarkPath,
+    newCapsules: [entry],
+    nextSeqByArchive: { 's1::a1': 1 },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(hot.lockIdentity(l2Path), before);
+});
