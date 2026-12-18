@@ -195,6 +195,26 @@ Across initial auditing and **3 rounds of independent blind red-teaming** (152+ 
   - Cold-layer fail-closed SHA-256 verification on both commit and unpack, 8 MiB single-line memory guard (LF/CRLF parity), and `allowedRoots` symlink boundary enforcement
   - Per-item OB fault isolation (throwing getters or malformed OB entries never break the tRNA main path)
 
+---
+
+## Related Work & Positioning
+
+`trna-memory` was designed independently from first principles around summary-drift and injection-safety pain points. Two concurrent 2026 studies in LLM agent memory help position where this companion layer sits:
+
+- **Ground-truth preservation vs. lossy summarization** — *MemMachine: A Ground-Truth-Preserving Memory System for Personalized AI Agents* (Wang et al., [arXiv:2604.04853](https://arxiv.org/abs/2604.04853), 2026) demonstrates on large-scale benchmarks (LoCoMo, LongMemEvalS) that retaining raw conversational episodes alongside contextualized retrieval and an adaptive retrieval agent avoids compounding summarization loss.
+- **Filesystem organization, cost, and drift** — *Filesystem-Based Memory for LLM Agents: Organization, Evolution, and Sustainability* (Zhou et al., [arXiv:2607.26637](https://arxiv.org/abs/2607.26637), 2026) systematically evaluates Markdown directory-tree memory maintained by LLM agents, showing that structured hierarchies reduce search cost substantially, yet taxonomy cleanliness degrades over time for weaker management models and depends heavily on the surrounding tool harness.
+
+**Where `trna-memory` fits (complementary, not a replacement):**
+
+| Dimension | End-to-End Episodic / Filesystem Memory (e.g., MemMachine, Agentic FS) | `trna-memory` (Phase 1 Companion Layer) |
+| --- | --- | --- |
+| Primary role | Full memory storage, organization, and open-ended semantic/agentic retrieval | Deterministic, zero-LLM **verbatim dispatch & boundary-safety sidecar** beside an existing summary engine (OB) |
+| Core mechanism | LLM-assisted retrieval routing, contextual expansion, or agent-maintained file trees | Strict hot-key/alias/hard-exclude matching -> pre/post gates (`E1`/`E2`) -> SHA-256 verified read-only cold JSONL unpack |
+| Specific failure modes targeted | Recall loss, search cost scaling, long-horizon taxonomy erosion | Summary-of-summary drift, partial-quote **decision reversals** (`linked_d_refs`), **relative-time mismatch**, same-origin double-counting, and prompt-injection boundary escapes |
+| Current trade-off & status | Evaluated on full public benchmarks; higher runtime model/infra footprint | Zero runtime dependencies & `< 200ms` fail-closed envelope, **at the explicit Phase 1 cost of manual `L2` key curation**; full public benchmark scores are not yet claimed |
+
+---
+
 ## Project Layout
 
 - [`src/`](./src/) — 10 pure Node.js ESM modules (`contracts`, `archive-manifest`, `cold-unpack`, `hot-index`, `incremental-indexer`, `matcher`, `gate`, `renderer`, `shadow-observer`, `index`)

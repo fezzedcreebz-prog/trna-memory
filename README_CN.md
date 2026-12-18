@@ -195,6 +195,26 @@ if (turn.ok && turn.pendingDelivery) {
   - 冷层提交与拆包双端 SHA-256 失败关闭校验、8 MiB 单行防 OOM 护栏（LF/CRLF 统一口径）与 `allowedRoots` 越界防护
   - 单条畸形/抛错 OB 隔离降级（单条坏 OB 记入诊断丢弃，绝不击穿 tRNA 主链路）
 
+---
+
+## 相关工作与定位（Related Work & Positioning）
+
+`trna-memory` 是从“摘要复利失真”与“历史原话安全注入”的实际痛点独立推导出来的方案。将它与 2026 年两项同期代表性研究放在同一坐标系下对照，可以更清楚地看清它的边界与互补位置：
+
+- **保留原话真源 vs. 有损摘要**：*MemMachine: A Ground-Truth-Preserving Memory System for Personalized AI Agents*（Wang 等，[arXiv:2604.04853](https://arxiv.org/abs/2604.04853)，2026）在 LoCoMo、LongMemEvalS 等公开基准上验证了保留原始对话片段（结合上下文扩展与自适应检索代理）对缓解摘要失真的价值。
+- **文件系统记忆的成本、演化与退化**：*Filesystem-Based Memory for LLM Agents: Organization, Evolution, and Sustainability*（Zhou 等，[arXiv:2607.26637](https://arxiv.org/abs/2607.26637)，2026）系统评测了由大模型维护 Markdown 目录树的记忆范式，指出清晰目录结构可显著降低检索开销，但随着规模增长目录纪律容易退化，且外部工具形态对记忆结构的塑造作用不亚于更换底座模型。
+
+**`trna-memory` 的互补定位（而非替代品）：**
+
+| 对比维度 | 端到端原话库 / Agent 文件系统记忆（如 MemMachine、Agentic FS） | `trna-memory`（Phase 1 外挂伴生层） |
+| --- | --- | --- |
+| 核心定位 | 完整的记忆存储、目录演化与开放式检索系统 | 挂在既有摘要引擎（OB）旁的**零 LLM、确定性原话调度与安全边界外挂层** |
+| 工作机制 | 依赖检索路由代理、语境扩展，或由模型持续改写/整理笔记树 | 确定性钥匙/别名/硬排除匹配 → 双门控（`E1`/`E2`）→ 只读冷归档 SHA-256 校验拆包 |
+| 重点防线 | 长程召回、规模化检索成本、目录演化稳定性 | 复利摘要失真、**决策翻转断章取义**（`linked_d_refs`）、**相对时间错位**、同源重复印证与历史提示词注入边界逃逸 |
+| 当前取舍与状态 | 已完成大规模公开基准评测，运行时依赖模型与基础设施 | 零外部依赖、`<= 200ms` 失败关闭熔断；**Phase 1 显式取舍为人工维护 `L2` 钥匙（宁漏勿错）**，暂未宣称全量公开榜单跑分 |
+
+---
+
 ## 目录结构
 
 - [`src/`](./src/) — 10 个纯 Node.js ESM 核心模块
